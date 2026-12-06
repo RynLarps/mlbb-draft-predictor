@@ -6,165 +6,149 @@
 <title>mlbb draft predictor</title>
 <style>
 :root{
-  --bg:#111; --fg:#ddd; --dim:#777; --faint:#2a2a2a; --line:#222;
+  --bg:#111; --panel:#161616; --fg:#ddd; --dim:#777; --faint:#2a2a2a; --line:#222;
   --blue:#7aa2f7; --red:#f7768e; --ok:#9ece6a;
   --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--fg);font:13px/1.5 var(--m)}
-.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 40px}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:13px/1.5 var(--m);display:flex;flex-direction:column;min-height:100vh}
 a{color:var(--fg)}
 button{font:inherit;color:var(--dim);background:none;border:0;cursor:pointer;padding:0}
 button:hover{color:var(--fg)}
 button:disabled{opacity:.3;cursor:default}
 button:disabled:hover{color:var(--dim)}
 
-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:20px}
-h1{font-size:15px;font-weight:600}
-.sub{color:var(--dim)}
-.tools{display:flex;gap:16px}
+/* top: bans | phase + timer | bans */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;padding:14px 20px 10px}
+.bans{display:flex;gap:6px}
+.bans.r{justify-content:flex-end}
+.ban{width:38px;height:38px;border-radius:50%;border:1px solid var(--faint);background:#0c0c0c;overflow:hidden;display:grid;place-items:center;color:#333}
+.ban img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);opacity:.5}
+.bans.b .ban{border-color:#24324d} .bans.r .ban{border-color:#4d2430}
+.ban.now{border-color:var(--fg)}
+.phase{text-align:center;min-width:220px}
+.phase .name{color:var(--dim)}
+.phase .timer{font-size:30px;font-weight:600;line-height:1.1}
+.phase .timer.low{color:var(--red)}
+.phase .who.b{color:var(--blue)} .phase .who.r{color:var(--red)}
 
-.odds{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
-.odds .b{color:var(--blue)} .odds .r{color:var(--red)}
-.odds .pct{font-size:22px;font-weight:600}
-.odds .mid{flex:1;text-align:center;color:var(--dim)}
-.bar{height:4px;background:var(--red);margin-bottom:18px}
+.odds{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:0 20px 12px}
+.odds .pct{font-weight:600} .odds .pb{color:var(--blue)} .odds .pr{color:var(--red)}
+.bar{height:3px;background:var(--red);position:relative}
 .bar div{height:100%;background:var(--blue);width:50%;transition:width .4s ease}
+.bar span{position:absolute;left:50%;top:6px;transform:translateX(-50%);color:var(--dim);font-size:11px;white-space:nowrap}
 
-.status{display:flex;justify-content:space-between;color:var(--dim);margin-bottom:16px;flex-wrap:wrap;gap:8px}
-.status b{color:var(--fg);font-weight:400}
-.status b.blue{color:var(--blue)} .status b.red{color:var(--red)}
-.status label{cursor:pointer}
+/* main: team | pool | team */
+.main{flex:1;display:grid;grid-template-columns:230px 1fr 230px;gap:0;border-top:1px solid var(--line);min-height:0}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+.team{display:flex;flex-direction:column}
+.team.b{border-right:1px solid var(--line)} .team.r{border-left:1px solid var(--line)}
+.player{flex:1;min-height:76px;display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);position:relative}
+.team.r .player{flex-direction:row-reverse;text-align:right}
+.player .pic{width:58px;height:58px;border-radius:6px;background:#0c0c0c;border:1px solid var(--faint);overflow:hidden;flex:none;display:grid;place-items:center;color:#333;font-size:22px}
+.player .pic img{width:100%;height:100%;object-fit:cover}
+.player .lbl{color:var(--dim);font-size:11px}
+.player .nm{font-size:14px}
+.player .rl{color:var(--dim);font-size:11px}
+.player.now{background:#151a24}
+.team.r .player.now{background:#241519}
+.team.b .player.now:before,.team.r .player.now:before{content:"";position:absolute;top:0;bottom:0;width:2px}
+.team.b .player.now:before{left:0;background:var(--blue)}
+.team.r .player.now:before{right:0;background:var(--red)}
+.team .foot{padding:10px 14px;color:var(--dim);font-size:11.5px}
+.team .foot span{color:var(--fg)}
 
-.grid{display:grid;grid-template-columns:220px 1fr 220px;gap:24px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
-
-.side h2{font-size:13px;font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between}
-.side.blue h2{color:var(--blue)} .side.red h2{color:var(--red)}
-.side h2 small{color:var(--dim);font-weight:400}
-.slot{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
-.slot img,.slot .ph{width:34px;height:34px;border-radius:4px;flex:none;background:var(--faint);object-fit:cover}
-.slot .nm{flex:1}
-.slot .k{color:var(--dim)}
-.slot.empty .nm{color:#444}
-.slot.now .nm{color:var(--fg)}
-.slot.now .ph{outline:1px solid var(--dim)}
-.label{color:var(--dim);margin:14px 0 6px}
-.bans{display:flex;gap:5px;flex-wrap:wrap}
-.bans .ban{width:32px;height:32px;border-radius:4px;background:var(--faint);overflow:hidden}
-.bans .ban.now{outline:1px solid var(--dim)}
-.bans img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);opacity:.45}
-.why{color:var(--dim);line-height:1.8}
-.why span{color:var(--fg)}
-
-.top{display:flex;gap:16px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.search{flex:1;min-width:160px;background:none;border:0;border-bottom:1px solid var(--faint);color:var(--fg);font:inherit;padding:6px 0;outline:none}
+.pool{display:flex;flex-direction:column;min-width:0;min-height:0}
+.tabs{display:flex;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button.on{color:var(--fg);border-bottom:1px solid var(--fg)}
+.tabs .right{margin-left:auto;display:flex;gap:12px;align-items:center}
+.search{background:none;border:0;border-bottom:1px solid var(--faint);color:var(--fg);font:inherit;padding:3px 0;outline:none;width:130px}
 .search:focus{border-color:var(--dim)}
-.sort{color:var(--dim);display:flex;gap:8px;align-items:center}
-.sort select{background:var(--bg);color:var(--fg);border:1px solid var(--faint);font:inherit;padding:3px 4px;outline:none}
+select{background:var(--bg);color:var(--fg);border:1px solid var(--faint);font:inherit;padding:2px 4px;outline:none}
 
-.roles{display:flex;gap:14px;color:var(--dim);margin-bottom:12px;flex-wrap:wrap}
-.roles button.on{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
-.roles .need{margin-left:auto}
-.roles .need b{color:var(--fg);font-weight:400}
-.sugg{margin-bottom:10px;color:var(--dim)}
-.sugg .why2{color:var(--dim);font-size:11px}
-.slot .rl{color:var(--dim);font-size:11px;width:44px}
-.sugg .list{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.chip{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border:1px solid var(--faint);border-radius:4px;cursor:pointer;color:var(--fg)}
-.chip:hover{border-color:var(--dim)}
-.chip img,.chip .ph{width:22px;height:22px;border-radius:3px;background:var(--faint)}
-.chip i{font-style:normal;color:var(--ok)}
-
-.heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px 8px;max-height:64vh;overflow:auto}
+.heroes{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:14px 8px;padding:16px;align-content:start;min-height:300px;max-height:56vh}
 .hero{cursor:pointer;text-align:center}
-.hero img,.hero .ph{width:100%;aspect-ratio:1;border-radius:6px;display:block;background:var(--faint);object-fit:cover}
-.hero .ph{display:grid;place-items:center;color:var(--dim)}
-.hero .hn{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
-.hero .hs{color:var(--dim);font-size:10.5px}
-.hero:hover .hn{text-decoration:underline}
+.hero .c{width:58px;height:58px;margin:0 auto;border-radius:50%;overflow:hidden;border:1px solid var(--faint);background:#0c0c0c;display:grid;place-items:center;color:var(--dim)}
+.hero .c img{width:100%;height:100%;object-fit:cover}
+.hero:hover .c{border-color:var(--fg)}
+.hero .num{font-size:11px;color:var(--dim);margin-top:3px}
+.hero .hn{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero.used{opacity:.15;pointer-events:none}
 
-.tip{position:fixed;pointer-events:none;z-index:9;background:#000;border:1px solid var(--faint);padding:6px 8px;color:var(--dim);display:none}
-.tip span{color:var(--fg)}
+/* bottom bar + helper panel */
+.helper{border-top:1px solid var(--line);padding:10px 16px;display:none}
+.helper.open{display:block}
+.helper .row{margin-bottom:6px;color:var(--dim);font-size:12px}
+.helper .need{margin-bottom:8px;color:var(--dim)} .helper .need b{color:var(--fg);font-weight:400}
+.list{display:flex;gap:6px;margin-top:4px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none}
+.chip{display:flex;align-items:center;gap:6px;padding:2px 8px 2px 2px;border:1px solid var(--faint);border-radius:999px;cursor:pointer;color:var(--fg)}
+.chip:hover{border-color:var(--dim)}
+.chip img,.chip .ph{width:22px;height:22px;border-radius:50%;background:var(--faint)}
+.chip i{font-style:normal;color:var(--ok)}
+.bottom{display:flex;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid var(--faint);padding:5px 12px;border-radius:4px;color:var(--fg)}
+.btn:hover{border-color:var(--dim)}
+.btn.on{border-color:var(--fg)}
+.bottom .sp{flex:1}
+.bottom label{color:var(--dim);cursor:pointer}
 
-footer{margin-top:28px;color:var(--dim);line-height:1.7}
+.ph{display:grid;place-items:center;color:var(--dim)}
+.tip{position:fixed;pointer-events:none;z-index:9;background:#000;border:1px solid var(--faint);padding:6px 8px;color:var(--dim);display:none;max-width:300px}
+.tip span{color:var(--fg)}
+footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>mlbb draft predictor</h1>
-      <div class="sub" id="sub"></div>
-    </div>
-    <div class="tools">
-      <button id="undo">undo</button>
-      <button id="auto">auto-finish</button>
-      <button id="reset">reset</button>
-    </div>
-  </header>
 
-  <div class="odds">
-    <span class="pct b" id="pb">50%</span>
-    <span class="mid" id="verdict">even</span>
-    <span class="pct r" id="pr">50%</span>
+<div class="top">
+  <div class="bans b" id="bbans"></div>
+  <div class="phase">
+    <div class="name" id="phase"></div>
+    <div class="timer" id="timer"></div>
+    <div class="who" id="who"></div>
   </div>
-  <div class="bar"><div id="fill"></div></div>
-
-  <div class="status">
-    <span id="turn"></span>
-    <label><input type="checkbox" id="nobans"> skip bans</label>
-  </div>
-
-  <div class="grid">
-    <aside class="side blue">
-      <h2>blue <small id="bsum"></small></h2>
-      <div id="bpicks"></div>
-      <div class="label">bans</div>
-      <div class="bans" id="bbans"></div>
-      <div class="label">pro record</div>
-      <div class="why" id="bwhy"></div>
-    </aside>
-
-    <main>
-      <div class="top">
-        <input class="search" id="q" placeholder="search (/ to focus, enter to pick)" autocomplete="off">
-        <label class="sort">sort
-          <select id="sort">
-            <option value="k">model rating</option>
-            <option value="wr-">win rate, high to low</option>
-            <option value="wr+">win rate, low to high</option>
-            <option value="p-">most picked</option>
-            <option value="p+">least picked</option>
-            <option value="b-">most banned</option>
-            <option value="n+">a to z</option>
-            <option value="n-">z to a</option>
-          </select>
-        </label>
-      </div>
-      <div class="roles" id="roles"></div>
-      <div id="suggs"></div>
-      <div class="heroes" id="heroes"></div>
-    </main>
-
-    <aside class="side red">
-      <h2>red <small id="rsum"></small></h2>
-      <div id="rpicks"></div>
-      <div class="label">bans</div>
-      <div class="bans" id="rbans"></div>
-      <div class="label">pro record</div>
-      <div class="why" id="rwhy"></div>
-    </aside>
-  </div>
-
-  <footer>
-    logistic regression on hero picks. 54% accurate on the s18 playoffs it never saw (53% if you just guess blue),
-    so it's a vibe check, not a prophecy.<br>
-    match data from <a href="https://liquipedia.net/mobilelegends" target="_blank" rel="noopener">liquipedia</a> (cc by-sa 3.0).
-    hero art © moonton. made by ryn.
-  </footer>
+  <div class="bans r" id="rbans"></div>
 </div>
+
+<div class="odds">
+  <span class="pct pb" id="pb">50%</span>
+  <div class="bar"><div id="fill"></div><span id="verdict">even</span></div>
+  <span class="pct pr" id="pr">50%</span>
+</div>
+
+<div class="main">
+  <aside class="team b">
+    <div id="bpicks" style="display:contents"></div>
+    <div class="foot" id="bfoot"></div>
+  </aside>
+
+  <section class="pool">
+    <div class="tabs" id="tabs"></div>
+    <div class="heroes" id="heroes"></div>
+    <div class="helper open" id="helper"></div>
+    <div class="bottom">
+      <button class="btn on" id="help"></button>
+      <button class="btn" id="undo">undo</button>
+      <button class="btn" id="auto">auto-finish</button>
+      <button class="btn" id="reset">reset</button>
+      <span class="sp"></span>
+      <label><input type="checkbox" id="nobans"> skip bans</label>
+      <label><input type="checkbox" id="usetimer" checked> timer</label>
+    </div>
+  </section>
+
+  <aside class="team r">
+    <div id="rpicks" style="display:contents"></div>
+    <div class="foot" id="rfoot"></div>
+  </aside>
+</div>
+
+<footer>
+  mlbb draft predictor · <span id="sub"></span> · 54% accurate on the s18 playoffs (53% if you just guess blue), so it's a vibe check.
+  data: <a href="https://liquipedia.net/mobilelegends" target="_blank" rel="noopener">liquipedia</a> (cc by-sa 3.0). hero art © moonton. made by ryn.
+</footer>
 <div class="tip" id="tip"></div>
 
 <script src="model.js"></script>
@@ -181,10 +165,11 @@ const FULL = [
   ["r","ban"],["b","ban"],["r","ban"],["b","ban"],
   ["r","pick"],["b","pick"],["b","pick"],["r","pick"],
 ];
-let ORDER = FULL, hist = [], sortKey = "k";
+let ORDER = FULL, hist = [], sortKey = "k", role = "all", showHelp = true;
 const MIN = 10; // heroes with fewer pro games go last on win-rate sorts
 const ROLES = ["exp", "jungle", "mid", "gold", "roam"];
-let role = "all";
+const TABS = [["all","all lanes"],["exp","exp"],["gold","gold"],["mid","mid"],["roam","roam"],["jungle","jungle"]];
+const SECS = 30;
 
 // head-to-head and duo records: VS[a][b] = [games a faced b, a's wins], WITH[a][b] = [games together, wins]
 const VS = {}, WITH = {};
@@ -199,9 +184,10 @@ const sum = arr => arr.reduce((t, x) => t + x.d, 0);
 const fitsRole = h => role === "all" || h.r.includes(role);
 
 const file = n => "heroes/" + n.replace(/[^a-z0-9]/g, "") + ".png";
-const img = n => `<img src="${file(n)}" alt="${n}" loading="lazy" onerror="this.outerHTML='<div class=ph>${n.slice(0,2)}</div>'">`;
+const img = n => `<img src="${file(n)}" alt="${n}" onerror="this.outerHTML='<div class=ph>${n.slice(0,2)}</div>'">`;
 const sig = z => 1 / (1 + Math.exp(-z));
 const pct = x => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
+const sideName = s => s === "b" ? "blue" : "red";
 
 function state(){
   const s = {b:{pick:[],ban:[]}, r:{pick:[],ban:[]}};
@@ -216,9 +202,17 @@ function prob(s){
 }
 const used = () => new Set(hist);
 const turn = () => ORDER[hist.length];
-
-// roles a side hasn't filled yet (by each pick's main role)
 const openRoles = (s, side) => ROLES.filter(r => !s[side].pick.map(n => byName[n].r[0]).includes(r));
+
+// "first ban phase", "first pick phase", ... from runs of the same action in ORDER
+function phaseName(i){
+  if (i >= ORDER.length) return "draft done";
+  let runs = 0;
+  for (let j = 0; j <= i; j++) if (j === 0 || ORDER[j][1] !== ORDER[j-1][1]) runs++;
+  const kind = ORDER[i][1];
+  const nth = ORDER.slice(0, i + 1).filter((o, j) => (j === 0 || o[1] !== ORDER[j-1][1]) && o[1] === kind).length;
+  return `${nth === 1 ? "first" : "second"} ${kind} phase`;
+}
 
 function suggestions(){
   const t = turn(); if (!t) return [];
@@ -243,9 +237,22 @@ function rankBy(scoreFn, others, roles){
   }).filter(x => x.d > 0.005).sort((a, b) => b.d - a.d).slice(0, 6);
 }
 
+// timer: 30s per turn, purely visual
+let left = SECS, tick = null;
+function restartTimer(){
+  clearInterval(tick); left = SECS;
+  if ($("usetimer").checked && turn()) tick = setInterval(() => { left = Math.max(0, left - 1); drawTimer(); }, 1000);
+  drawTimer();
+}
+function drawTimer(){
+  const on = $("usetimer").checked && turn();
+  $("timer").textContent = on ? left : "";
+  $("timer").className = "timer" + (on && left <= 5 ? " low" : "");
+}
+
 function choose(n){
   if (!turn() || used().has(n)) return;
-  hist.push(n); $("q").value = ""; render();
+  hist.push(n); $("q").value = ""; render(); restartTimer();
 }
 
 function render(){
@@ -255,100 +262,112 @@ function render(){
   $("fill").style.width = (p * 100) + "%";
   $("verdict").textContent = diff < 2 ? "even" : `${pb > 50 ? "blue" : "red"} ${diff < 6 ? "slightly ahead" : "ahead"}`;
 
-  const step = hist.length + 1;
-  $("turn").innerHTML = t
-    ? `<b class="${t[0]==="b"?"blue":"red"}">${t[0]==="b"?"blue":"red"} ${t[1]}</b> · step ${step}/${ORDER.length}`
-    : `<b>draft done</b> · ${pb === 50 ? "dead even" : `model backs ${pb > 50 ? "blue" : "red"} at ${Math.max(pb, 100 - pb)}%`}`;
+  $("phase").textContent = phaseName(hist.length);
+  $("who").className = "who " + (t ? t[0] : "");
+  $("who").textContent = t ? `${sideName(t[0])} ${t[1]}s` : `model backs ${pb >= 50 ? "blue" : "red"} at ${Math.max(pb, 100 - pb)}%`;
 
   for (const side of ["b","r"]){
     const mine = t && t[0] === side ? t[1] : null;
-    $(side+"picks").innerHTML = [0,1,2,3,4].map(i => {
-      const n = s[side].pick[i];
-      if (!n){
-        const now = mine === "pick" && i === s[side].pick.length;
-        return `<div class="slot empty ${now?"now":""}"><div class="ph"></div><span class="nm">${now?"picking…":"-"}</span></div>`;
-      }
-      const k = byName[n].k;
-      return `<div class="slot">${img(n)}<span class="nm">${n}</span><span class="rl">${byName[n].r[0]||""}</span><span class="k">${k>=0?"+":""}${k.toFixed(2)}</span></div>`;
-    }).join("");
+    // bans along the top
     const nb = ORDER.filter(o => o[0] === side && o[1] === "ban").length;
-    $(side+"bans").innerHTML = nb ? Array.from({length: nb}, (_, i) => {
+    $(side+"bans").innerHTML = Array.from({length: nb}, (_, i) => {
       const n = s[side].ban[i], now = mine === "ban" && i === s[side].ban.length;
-      return `<div class="ban ${now?"now":""}" title="${n||""}">${n?img(n):""}</div>`;
-    }).join("") : `<span class="why">none</span>`;
-    const tot = s[side].pick.reduce((a, n) => a + byName[n].k, 0);
-    $(side+"sum").textContent = s[side].pick.length ? (tot>=0?"+":"") + tot.toFixed(2) : "";
-    $(side+"why").innerHTML = s[side].pick.length
-      ? [...s[side].pick].sort((a, b) => byName[b].wr - byName[a].wr)
-          .map(n => `<span>${n}</span> ${(byName[n].wr*100).toFixed(0)}% in ${byName[n].p}`).join("<br>")
-      : "-";
+      return `<div class="ban ${now?"now":""}" title="${n||""}">${n ? img(n) : "⊘"}</div>`;
+    }).join("");
+    // players down the side
+    $(side+"picks").innerHTML = [0,1,2,3,4].map(i => {
+      const n = s[side].pick[i], now = mine === "pick" && i === s[side].pick.length;
+      const h = n && byName[n];
+      return `<div class="player ${now?"now":""}">
+        <div class="pic">${n ? img(n) : "?"}</div>
+        <div><div class="lbl">${sideName(side)} ${i+1}${now ? " · picking" : ""}</div>
+        <div class="nm">${n || "-"}</div>
+        <div class="rl">${h ? `${h.r[0]||""} · ${(h.wr*100).toFixed(0)}% in ${h.p}` : ""}</div></div></div>`;
+    }).join("");
+    const need = openRoles(s, side);
+    $(side+"foot").innerHTML = s[side].pick.length
+      ? (need.length ? `needs <span>${need.join(", ")}</span>` : "all roles filled")
+      : "";
   }
 
-  // role bar + which roles the side on turn still needs
-  const me = t ? t[0] : null, foe = me === "b" ? "r" : "b";
-  const have = me ? s[me].pick.map(n => byName[n].r[0]) : [];
-  const need = me ? openRoles(s, me) : ROLES;
-  $("roles").innerHTML = ["all", ...ROLES].map(r => `<button data-role="${r}" class="${r===role?"on":""}">${r}</button>`).join("")
-    + (me && t[1] === "pick" && need.length < 5 ? `<span class="need">${me==="b"?"blue":"red"} still needs <b>${need.join(", ")}</b></span>` : "");
+  $("tabs").innerHTML = TABS.map(([r, label]) => `<button data-role="${r}" class="${r===role?"on":""}">${label}</button>`).join("")
+    + `<div class="right"><input class="search" id="q" placeholder="search" autocomplete="off" value="${$("q")?.value || ""}">
+       <select id="sort">${[["k","model rating"],["wr-","win rate ↓"],["wr+","win rate ↑"],["p-","most picked"],["p+","least picked"],["b-","most banned"],["n+","a-z"],["n-","z-a"]]
+         .map(([v, l]) => `<option value="${v}" ${v===sortKey?"selected":""}>${l}</option>`).join("")}</select></div>`;
 
+  // helper panel ("who to pick?" / "who to ban?")
+  $("help").textContent = t ? (t[1] === "ban" ? "who to ban?" : "who to pick?") : "who to pick?";
+  $("help").classList.toggle("on", showHelp);
+  $("help").disabled = !t;
   const row = (title, items, fmt) => items.length
-    ? `<div class="sugg">${title}<div class="list">` + items.map(x =>
+    ? `<div class="row">${title}<div class="list">` + items.map(x =>
         `<div class="chip" data-n="${x.h.n}" data-why="${fmt(x)}">${img(x.h.n)}${x.h.n} <i>${pct(x.d)}</i></div>`).join("") + `</div></div>`
     : "";
   const why = x => x.parts.slice(0, 3).map(p => `${p.d>=0?"+":""}${(p.d*100).toFixed(0)}% with/vs ${p.e} (${p.g}g)`).join(", ");
   let html = "";
   if (t){
+    const me = t[0], foe = me === "b" ? "r" : "b";
     const model = suggestions().map(x => ({...x, parts: []}));
     if (t[1] === "pick"){
-      html += row("worth picking (model)", model, () => "");
-      // only suggest heroes for roles this side hasn't filled yet
-      if (s[foe].pick.length) html += row(`counters ${foe==="b"?"blue":"red"}'s picks`, rankBy(vsScore, s[foe].pick, need), why);
+      const need = openRoles(s, me);
+      html += row("best for the draft (model)", model, () => "");
+      if (s[foe].pick.length) html += row(`counters ${sideName(foe)}'s picks`, rankBy(vsScore, s[foe].pick, need), why);
       if (s[me].pick.length) html += row("pairs well with your picks", rankBy(withScore, s[me].pick, need), why);
     } else {
-      html += row("worth banning (model)", model, () => "");
-      // ban what would counter my side or pair with what the enemy already has
       const foeNeed = openRoles(s, foe);
+      html += row("strongest heroes left (model)", model, () => "");
       if (s[me].pick.length) html += row("would counter your picks", rankBy(vsScore, s[me].pick, foeNeed), why);
-      if (s[foe].pick.length) html += row(`would pair with ${foe==="b"?"blue":"red"}'s picks`, rankBy(withScore, s[foe].pick, foeNeed), why);
+      if (s[foe].pick.length) html += row(`would pair with ${sideName(foe)}'s picks`, rankBy(withScore, s[foe].pick, foeNeed), why);
     }
   }
-  $("suggs").innerHTML = html;
+  $("helper").innerHTML = html;
+  $("helper").classList.toggle("open", showHelp && !!html);
 
-  const term = $("q").value.trim().toLowerCase();
+  const term = ($("q").value || "").trim().toLowerCase();
   const f = sortKey.replace(/[+-]$/, ""), dir = sortKey.endsWith("+") ? 1 : -1;
   const list = H.filter(h => (!term || h.n.includes(term)) && fitsRole(h)).sort((a, b) => {
     if (f === "n") return dir * a.n.localeCompare(b.n);
     if (f === "wr" && (a.p >= MIN) !== (b.p >= MIN)) return a.p >= MIN ? -1 : 1;
     return (f === "k" ? b.k - a.k : dir * (a[f] - b[f])) || a.n.localeCompare(b.n);
   });
+  // the number under each hero follows the sort: win rate, picks or bans
+  const num = h => f === "p" ? h.p + " picks" : f === "b" ? h.b + " bans" : h.p ? (h.wr*100).toFixed(0) + "% wr" : "-";
   $("heroes").innerHTML = list.map(h =>
-    `<div class="hero ${u.has(h.n)?"used":""}" data-n="${h.n}">${img(h.n)}
-      <div class="hn">${h.n}</div><div class="hs">${h.p ? (h.wr*100).toFixed(0) + "% · " + h.p : "-"}</div></div>`).join("");
+    `<div class="hero ${u.has(h.n)?"used":""}" data-n="${h.n}"><div class="c">${img(h.n)}</div>
+      <div class="num">${num(h)}</div><div class="hn">${h.n}</div></div>`).join("");
 
   $("undo").disabled = !hist.length;
   $("auto").disabled = !t;
+  bindTabs();
+}
+
+// the tabs row is redrawn each render, so rebind its inputs
+function bindTabs(){
+  const q = $("q");
+  q.oninput = () => { const pos = q.selectionStart; render(); $("q").focus(); $("q").setSelectionRange(pos, pos); };
+  q.onkeydown = e => {
+    if (e.key === "Enter"){ const f = document.querySelector(".hero:not(.used)"); if (f) choose(f.dataset.n); }
+    if (e.key === "Escape"){ q.value = ""; render(); }
+  };
+  $("sort").onchange = e => { sortKey = e.target.value; render(); };
 }
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-n]"); if (el) choose(el.dataset.n);
   const rb = e.target.closest("[data-role]"); if (rb){ role = rb.dataset.role; render(); }
 });
-$("undo").onclick = () => { hist.pop(); render(); };
-$("reset").onclick = () => { hist = []; render(); };
+$("help").onclick = () => { showHelp = !showHelp; render(); };
+$("undo").onclick = () => { hist.pop(); render(); restartTimer(); };
+$("reset").onclick = () => { hist = []; render(); restartTimer(); };
 $("auto").onclick = () => {
-  const go = () => { const s = suggestions(); if (!turn() || !s.length) return; hist.push(s[0].h.n); render(); setTimeout(go, 120); };
+  const go = () => { const s = suggestions(); if (!turn() || !s.length){ restartTimer(); return; } hist.push(s[0].h.n); render(); setTimeout(go, 120); };
   go();
 };
-$("nobans").onchange = e => { ORDER = e.target.checked ? FULL.filter(o => o[1] === "pick") : FULL; hist = []; render(); };
-$("q").addEventListener("input", render);
-$("sort").onchange = e => { sortKey = e.target.value; render(); };
-$("q").addEventListener("keydown", e => {
-  if (e.key === "Enter"){ const f = document.querySelector(".hero:not(.used)"); if (f) choose(f.dataset.n); }
-  if (e.key === "Escape"){ $("q").value = ""; render(); }
-});
+$("nobans").onchange = e => { ORDER = e.target.checked ? FULL.filter(o => o[1] === "pick") : FULL; hist = []; render(); restartTimer(); };
+$("usetimer").onchange = restartTimer;
 document.addEventListener("keydown", e => {
   if (e.key === "/" && document.activeElement !== $("q")){ e.preventDefault(); $("q").focus(); }
-  if ((e.metaKey || e.ctrlKey) && e.key === "z"){ e.preventDefault(); hist.pop(); render(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "z"){ e.preventDefault(); hist.pop(); render(); restartTimer(); }
 });
 
 const tip = $("tip");
@@ -368,7 +387,7 @@ document.addEventListener("mousemove", e => {
 });
 
 $("sub").textContent = `${M.games.toLocaleString()} mpl games · ph id my · s16-s18`;
-render();
+render(); restartTimer();
 </script>
 </body>
 </html>
