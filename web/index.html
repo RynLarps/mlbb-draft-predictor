@@ -40,8 +40,8 @@ button:disabled:hover{color:var(--dim)}
 .bar span{position:absolute;left:50%;top:6px;transform:translateX(-50%);color:var(--dim);font-size:11px;white-space:nowrap}
 
 /* main: team | pool | team */
-.main{flex:1;display:grid;grid-template-columns:230px 1fr 230px;gap:0;border-top:1px solid var(--line);min-height:0}
-@media(max-width:900px){.main{grid-template-columns:1fr}}
+.main{flex:1 0 auto;display:grid;grid-template-columns:230px 1fr 230px;grid-template-areas:"b pool r";border-top:1px solid var(--line)}
+.team.b{grid-area:b} .team.r{grid-area:r} .pool{grid-area:pool}
 .team{display:flex;flex-direction:column}
 .team.b{border-right:1px solid var(--line)} .team.r{border-left:1px solid var(--line)}
 .player{flex:1;min-height:76px;display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);position:relative}
@@ -98,6 +98,37 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--faint);font:i
 .tip{position:fixed;pointer-events:none;z-index:9;background:#000;border:1px solid var(--faint);padding:6px 8px;color:var(--dim);display:none;max-width:300px}
 .tip span{color:var(--fg)}
 footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px solid var(--line)}
+
+/* smaller windows */
+@media(max-width:1100px){
+  .main{grid-template-columns:190px 1fr 190px}
+  .player{gap:8px;padding:6px 10px;min-height:64px}
+  .player .pic{width:46px;height:46px}
+  .player .nm{font-size:13px}
+}
+@media(max-width:860px){
+  /* teams side by side, pool underneath */
+  .main{grid-template-columns:1fr 1fr;grid-template-areas:"b r" "pool pool"}
+  .team.r{border-left:0}
+  .team.b{border-right:1px solid var(--line)}
+  .pool{border-top:1px solid var(--line)}
+  .heroes{max-height:60vh;min-height:240px}
+}
+@media(max-width:720px){
+  .top{grid-template-columns:1fr 1fr;grid-template-areas:"ph ph" "bb rb";gap:10px;padding:12px}
+  .top .phase{grid-area:ph;min-width:0} #bbans{grid-area:bb} #rbans{grid-area:rb}
+  .ban{width:30px;height:30px}
+  .odds{padding:0 12px 12px}
+  .tabs{gap:12px;padding:8px 12px} .tabs .right{margin-left:0;width:100%} .search{flex:1;width:auto}
+  .heroes{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));padding:12px}
+  .hero .c{width:48px;height:48px}
+}
+@media(max-width:480px){
+  .ban{width:24px;height:24px} .bans{gap:4px}
+  .player{padding:6px 8px;min-height:56px} .player .pic{width:38px;height:38px}
+  .player .rl{display:none}
+  .team .foot{padding:8px}
+}
 </style>
 </head>
 <body>
