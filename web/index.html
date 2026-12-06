@@ -60,8 +60,8 @@ h1{font-size:15px;font-weight:600}
 .top{display:flex;gap:16px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .search{flex:1;min-width:160px;background:none;border:0;border-bottom:1px solid var(--faint);color:var(--fg);font:inherit;padding:6px 0;outline:none}
 .search:focus{border-color:var(--dim)}
-.sort{display:flex;gap:12px;color:var(--dim)}
-.sort button.on{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+.sort{color:var(--dim);display:flex;gap:8px;align-items:center}
+.sort select{background:var(--bg);color:var(--fg);border:1px solid var(--faint);font:inherit;padding:3px 4px;outline:none}
 
 .sugg{margin-bottom:14px;color:var(--dim)}
 .sugg .list{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
@@ -124,12 +124,18 @@ footer{margin-top:28px;color:var(--dim);line-height:1.7}
     <main>
       <div class="top">
         <input class="search" id="q" placeholder="search (/ to focus, enter to pick)" autocomplete="off">
-        <div class="sort">
-          <button data-s="k" class="on">rating</button>
-          <button data-s="p">picked</button>
-          <button data-s="b">banned</button>
-          <button data-s="n">a-z</button>
-        </div>
+        <label class="sort">sort
+          <select id="sort">
+            <option value="k">model rating</option>
+            <option value="wr-">win rate, high to low</option>
+            <option value="wr+">win rate, low to high</option>
+            <option value="p-">most picked</option>
+            <option value="p+">least picked</option>
+            <option value="b-">most banned</option>
+            <option value="n+">a to z</option>
+            <option value="n-">z to a</option>
+          </select>
+        </label>
       </div>
       <div class="sugg" id="sugg"></div>
       <div class="heroes" id="heroes"></div>
@@ -169,6 +175,7 @@ const FULL = [
   ["r","pick"],["b","pick"],["b","pick"],["r","pick"],
 ];
 let ORDER = FULL, hist = [], sortKey = "k";
+const MIN = 10; // heroes with fewer pro games go last on win-rate sorts
 
 const file = n => "heroes/" + n.replace(/[^a-z0-9]/g, "") + ".png";
 const img = n => `<img src="${file(n)}" alt="${n}" loading="lazy" onerror="this.outerHTML='<div class=ph>${n.slice(0,2)}</div>'">`;
@@ -250,8 +257,12 @@ function render(){
     : "";
 
   const term = $("q").value.trim().toLowerCase();
-  const list = H.filter(h => !term || h.n.includes(term)).sort((a, b) =>
-    sortKey === "n" ? a.n.localeCompare(b.n) : (b[sortKey] - a[sortKey]) || a.n.localeCompare(b.n));
+  const f = sortKey.replace(/[+-]$/, ""), dir = sortKey.endsWith("+") ? 1 : -1;
+  const list = H.filter(h => !term || h.n.includes(term)).sort((a, b) => {
+    if (f === "n") return dir * a.n.localeCompare(b.n);
+    if (f === "wr" && (a.p >= MIN) !== (b.p >= MIN)) return a.p >= MIN ? -1 : 1;
+    return (f === "k" ? b.k - a.k : dir * (a[f] - b[f])) || a.n.localeCompare(b.n);
+  });
   $("heroes").innerHTML = list.map(h =>
     `<div class="hero ${u.has(h.n)?"used":""}" data-n="${h.n}">${img(h.n)}
       <div class="hn">${h.n}</div><div class="hs">${h.p ? (h.wr*100).toFixed(0) + "% · " + h.p : "-"}</div></div>`).join("");
@@ -262,8 +273,7 @@ function render(){
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-n]"); if (el) choose(el.dataset.n);
-  const sb = e.target.closest(".sort button");
-  if (sb){ sortKey = sb.dataset.s; document.querySelectorAll(".sort button").forEach(b => b.classList.toggle("on", b === sb)); render(); }
+
 });
 $("undo").onclick = () => { hist.pop(); render(); };
 $("reset").onclick = () => { hist = []; render(); };
@@ -273,6 +283,7 @@ $("auto").onclick = () => {
 };
 $("nobans").onchange = e => { ORDER = e.target.checked ? FULL.filter(o => o[1] === "pick") : FULL; hist = []; render(); };
 $("q").addEventListener("input", render);
+$("sort").onchange = e => { sortKey = e.target.value; render(); };
 $("q").addEventListener("keydown", e => {
   if (e.key === "Enter"){ const f = document.querySelector(".hero:not(.used)"); if (f) choose(f.dataset.n); }
   if (e.key === "Escape"){ $("q").value = ""; render(); }
