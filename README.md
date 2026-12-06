@@ -50,3 +50,7 @@ honest take: hero picks alone barely beat a coin flip in pro play. pro teams dra
 ## data
 
 match data from [Liquipedia](https://liquipedia.net/mobilelegends), licensed CC BY-SA 3.0. the scraper uses the mediawiki api with one request every 3 seconds and caches everything.
+
+## web version
+
+`web/index.html` is a draft screen: follow the MPL ban/pick order, see the live win %, and get pick and ban suggestions. just open the file in a browser. after retraining, run `.venv/bin/python export_web.py` to refresh `web/model.js`. the `web/` folder works as-is on GitHub Pages or Netlify.
