@@ -91,7 +91,8 @@ ALIASES = {
     "khu": "khufra", "ceci": "cecilion", "luo": "luo yi", "obsi": "obsidia",
     "xb": "x.borg", "x borg": "x.borg", "dyr": "dyrroth", "bea": "beatrix",
     "yisunshin": "yi sun shin", "yss": "yi sun shin", "lapulapu": "lapu lapu",
-    "nova": "novaria", "chang'e": "chang'e", "change": "chang'e",
+    "nova": "novaria", "lapu": "lapu lapu", "yi": "yi sun shin", "yi sun-shin": "yi sun shin",
+    "yz": "yu zhong", "pove": "phoveus", "zx": "zhuxin", "paq": "paquito", "chang'e": "chang'e", "change": "chang'e",
 }
 
 
@@ -169,7 +170,7 @@ def main():
     # name to the one longer hero name it is the start of, if there is exactly one.
     hero_cols = [c for c in (uniq[0].keys() if uniq else []) if re.match(r"(blue|red)_[hb]\d", c)]
     names = {r[c] for r in uniq for c in hero_cols if r[c]}
-    key = lambda n: n.replace(" ", "").replace(".", "")
+    key = lambda n: re.sub(r"[ .\-']", "", n)
     full = {}
     for n in names:  # same hero written with/without spaces: keep the spaced form
         twins = sorted((m for m in names if key(m) == key(n)), key=lambda m: -m.count(" "))
