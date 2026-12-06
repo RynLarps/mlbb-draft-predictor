@@ -53,6 +53,6 @@ match data from [Liquipedia](https://liquipedia.net/mobilelegends), licensed CC 
 
 ## web version
 
-`web/index.html` is a draft screen: follow the MPL ban/pick order, see the live win %, and get pick and ban suggestions. just open the file in a browser. after retraining, run `.venv/bin/python export_web.py` to refresh `web/model.js`. the `web/` folder works as-is on GitHub Pages or Netlify.
+`web/index.html` is a draft screen: follow the MPL ban/pick order, see the live win %, and get pick and ban suggestions. it also has a role filter (roles come from which pick slot a hero is played in on liquipedia: exp, jungle, mid, gold, roam), counter picks and duo synergy from head-to-head pro records, and only suggests heroes for roles your side hasn't filled. just open the file in a browser. after retraining, run `.venv/bin/python export_web.py` to refresh `web/model.js`. the `web/` folder works as-is on GitHub Pages or Netlify.
 
 hero icons come from liquipedia via `python3 fetch_icons.py` (obsidia from the mlbb fandom wiki) (art © moonton, used for a non-commercial fan tool).
