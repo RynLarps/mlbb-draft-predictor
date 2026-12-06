@@ -19,7 +19,7 @@ button:hover{color:var(--fg)}
 button:disabled{opacity:.3;cursor:default}
 button:disabled:hover{color:var(--dim)}
 
-/* top: bans | phase + timer | bans */
+/* top: bans | title + phase | bans */
 .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;padding:14px 20px 10px}
 .bans{display:flex;gap:6px}
 .bans.r{justify-content:flex-end}
@@ -29,8 +29,9 @@ button:disabled:hover{color:var(--dim)}
 .ban.now{border-color:var(--fg)}
 .phase{text-align:center;min-width:220px}
 .phase .name{color:var(--dim)}
-.phase .timer{font-size:30px;font-weight:600;line-height:1.1}
-.phase .timer.low{color:var(--red)}
+.phase .title{font-size:20px;font-weight:600;line-height:1.3}
+.phase .by{color:var(--dim);font-size:11.5px} .phase .by a{color:var(--dim)} .phase .by a:hover{color:var(--fg)}
+.phase .name{margin-top:4px}
 .phase .who.b{color:var(--blue)} .phase .who.r{color:var(--red)}
 
 .odds{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:0 20px 12px}
@@ -136,8 +137,9 @@ footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px s
 <div class="top">
   <div class="bans b" id="bbans"></div>
   <div class="phase">
+    <div class="title">MLBB Draft Predictor</div>
+    <div class="by">by Ryan · <a href="https://github.com/RynLarps" target="_blank" rel="noopener">@RynLarps</a></div>
     <div class="name" id="phase"></div>
-    <div class="timer" id="timer"></div>
     <div class="who" id="who"></div>
   </div>
   <div class="bans r" id="rbans"></div>
@@ -166,7 +168,6 @@ footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px s
       <button class="btn" id="reset">Reset</button>
       <span class="sp"></span>
       <label><input type="checkbox" id="nobans"> Skip bans</label>
-      <label><input type="checkbox" id="usetimer" checked> Timer</label>
     </div>
   </section>
 
@@ -178,7 +179,7 @@ footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px s
 
 <footer>
   MLBB Draft Predictor · <span id="sub"></span> · 54% accurate on the S18 playoffs (53% if you just guess Blue), so it's a vibe check.
-  Data: <a href="https://liquipedia.net/mobilelegends" target="_blank" rel="noopener">Liquipedia</a> (CC BY-SA 3.0). Hero art © Moonton. Made by Ryn.
+  Data: <a href="https://liquipedia.net/mobilelegends" target="_blank" rel="noopener">Liquipedia</a> (CC BY-SA 3.0). Hero art © Moonton. Made by <a href="https://github.com/RynLarps" target="_blank" rel="noopener">Ryan</a>.
 </footer>
 <div class="tip" id="tip"></div>
 
@@ -200,7 +201,6 @@ let ORDER = FULL, hist = [], sortKey = "k", role = "all", showHelp = true;
 const MIN = 10; // heroes with fewer pro games go last on win-rate sorts
 const ROLES = ["exp", "jungle", "mid", "gold", "roam"];
 const TABS = [["all","All lanes"],["exp","Exp"],["gold","Gold"],["mid","Mid"],["roam","Roam"],["jungle","Jungle"]];
-const SECS = 30;
 
 // head-to-head and duo records: VS[a][b] = [games a faced b, a's wins], WITH[a][b] = [games together, wins]
 const VS = {}, WITH = {};
@@ -271,22 +271,9 @@ function rankBy(scoreFn, others, roles){
   }).filter(x => x.d > 0.005).sort((a, b) => b.d - a.d).slice(0, 6);
 }
 
-// timer: 30s per turn, purely visual
-let left = SECS, tick = null;
-function restartTimer(){
-  clearInterval(tick); left = SECS;
-  if ($("usetimer").checked && turn()) tick = setInterval(() => { left = Math.max(0, left - 1); drawTimer(); }, 1000);
-  drawTimer();
-}
-function drawTimer(){
-  const on = $("usetimer").checked && turn();
-  $("timer").textContent = on ? left : "";
-  $("timer").className = "timer" + (on && left <= 5 ? " low" : "");
-}
-
 function choose(n){
   if (!turn() || used().has(n)) return;
-  hist.push(n); $("q").value = ""; render(); restartTimer();
+  hist.push(n); $("q").value = ""; render();
 }
 
 function render(){
@@ -391,17 +378,16 @@ document.addEventListener("click", e => {
   const rb = e.target.closest("[data-role]"); if (rb){ role = rb.dataset.role; render(); }
 });
 $("help").onclick = () => { showHelp = !showHelp; render(); };
-$("undo").onclick = () => { hist.pop(); render(); restartTimer(); };
-$("reset").onclick = () => { hist = []; render(); restartTimer(); };
+$("undo").onclick = () => { hist.pop(); render(); };
+$("reset").onclick = () => { hist = []; render(); };
 $("auto").onclick = () => {
-  const go = () => { const s = suggestions(); if (!turn() || !s.length){ restartTimer(); return; } hist.push(s[0].h.n); render(); setTimeout(go, 120); };
+  const go = () => { const s = suggestions(); if (!turn() || !s.length){ return; } hist.push(s[0].h.n); render(); setTimeout(go, 120); };
   go();
 };
-$("nobans").onchange = e => { ORDER = e.target.checked ? FULL.filter(o => o[1] === "pick") : FULL; hist = []; render(); restartTimer(); };
-$("usetimer").onchange = restartTimer;
+$("nobans").onchange = e => { ORDER = e.target.checked ? FULL.filter(o => o[1] === "pick") : FULL; hist = []; render(); };
 document.addEventListener("keydown", e => {
   if (e.key === "/" && document.activeElement !== $("q")){ e.preventDefault(); $("q").focus(); }
-  if ((e.metaKey || e.ctrlKey) && e.key === "z"){ e.preventDefault(); hist.pop(); render(); restartTimer(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "z"){ e.preventDefault(); hist.pop(); render(); }
 });
 
 const tip = $("tip");
@@ -421,7 +407,7 @@ document.addEventListener("mousemove", e => {
 });
 
 $("sub").textContent = `${M.games.toLocaleString()} MPL games · PH ID MY · S16-S18`;
-render(); restartTimer();
+render();
 </script>
 </body>
 </html>
