@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>mlbb draft predictor</title>
+<title>MLBB Draft Predictor</title>
 <style>
 :root{
   --bg:#111; --panel:#161616; --fg:#ddd; --dim:#777; --faint:#2a2a2a; --line:#222;
@@ -145,7 +145,7 @@ footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px s
 
 <div class="odds">
   <span class="pct pb" id="pb">50%</span>
-  <div class="bar"><div id="fill"></div><span id="verdict">even</span></div>
+  <div class="bar"><div id="fill"></div><span id="verdict">Even</span></div>
   <span class="pct pr" id="pr">50%</span>
 </div>
 
@@ -161,12 +161,12 @@ footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px s
     <div class="helper open" id="helper"></div>
     <div class="bottom">
       <button class="btn on" id="help"></button>
-      <button class="btn" id="undo">undo</button>
-      <button class="btn" id="auto">auto-finish</button>
-      <button class="btn" id="reset">reset</button>
+      <button class="btn" id="undo">Undo</button>
+      <button class="btn" id="auto">Auto-finish</button>
+      <button class="btn" id="reset">Reset</button>
       <span class="sp"></span>
-      <label><input type="checkbox" id="nobans"> skip bans</label>
-      <label><input type="checkbox" id="usetimer" checked> timer</label>
+      <label><input type="checkbox" id="nobans"> Skip bans</label>
+      <label><input type="checkbox" id="usetimer" checked> Timer</label>
     </div>
   </section>
 
@@ -177,8 +177,8 @@ footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px s
 </div>
 
 <footer>
-  mlbb draft predictor · <span id="sub"></span> · 54% accurate on the s18 playoffs (53% if you just guess blue), so it's a vibe check.
-  data: <a href="https://liquipedia.net/mobilelegends" target="_blank" rel="noopener">liquipedia</a> (cc by-sa 3.0). hero art © moonton. made by ryn.
+  MLBB Draft Predictor · <span id="sub"></span> · 54% accurate on the S18 playoffs (53% if you just guess Blue), so it's a vibe check.
+  Data: <a href="https://liquipedia.net/mobilelegends" target="_blank" rel="noopener">Liquipedia</a> (CC BY-SA 3.0). Hero art © Moonton. Made by Ryn.
 </footer>
 <div class="tip" id="tip"></div>
 
@@ -199,7 +199,7 @@ const FULL = [
 let ORDER = FULL, hist = [], sortKey = "k", role = "all", showHelp = true;
 const MIN = 10; // heroes with fewer pro games go last on win-rate sorts
 const ROLES = ["exp", "jungle", "mid", "gold", "roam"];
-const TABS = [["all","all lanes"],["exp","exp"],["gold","gold"],["mid","mid"],["roam","roam"],["jungle","jungle"]];
+const TABS = [["all","All lanes"],["exp","Exp"],["gold","Gold"],["mid","Mid"],["roam","Roam"],["jungle","Jungle"]];
 const SECS = 30;
 
 // head-to-head and duo records: VS[a][b] = [games a faced b, a's wins], WITH[a][b] = [games together, wins]
@@ -214,11 +214,14 @@ function withScore(h, allies){ return allies.map(a => ({e: a, d: edge(WITH[h]?.[
 const sum = arr => arr.reduce((t, x) => t + x.d, 0);
 const fitsRole = h => role === "all" || h.r.includes(role);
 
+// display names: "yi sun-shin" -> "Yi Sun-shin", "x.borg" -> "X.Borg"
+const NICE = {"xborg":"X.Borg","lapu lapu":"Lapu-Lapu","yi sun shin":"Yi Sun-shin","popol and kupa":"Popol and Kupa","change":"Chang'e"};
+const cap = n => NICE[n] || String(n).replace(/(^|[\s.(\/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 const file = n => "heroes/" + n.replace(/[^a-z0-9]/g, "") + ".png";
-const img = n => `<img src="${file(n)}" alt="${n}" onerror="this.outerHTML='<div class=ph>${n.slice(0,2)}</div>'">`;
+const img = n => `<img src="${file(n)}" alt="${n}" onerror="this.outerHTML='<div class=ph>${cap(n.slice(0,2))}</div>'">`;
 const sig = z => 1 / (1 + Math.exp(-z));
 const pct = x => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
-const sideName = s => s === "b" ? "blue" : "red";
+const sideName = s => s === "b" ? "Blue" : "Red";
 
 function state(){
   const s = {b:{pick:[],ban:[]}, r:{pick:[],ban:[]}};
@@ -237,12 +240,12 @@ const openRoles = (s, side) => ROLES.filter(r => !s[side].pick.map(n => byName[n
 
 // "first ban phase", "first pick phase", ... from runs of the same action in ORDER
 function phaseName(i){
-  if (i >= ORDER.length) return "draft done";
+  if (i >= ORDER.length) return "Draft done";
   let runs = 0;
   for (let j = 0; j <= i; j++) if (j === 0 || ORDER[j][1] !== ORDER[j-1][1]) runs++;
   const kind = ORDER[i][1];
   const nth = ORDER.slice(0, i + 1).filter((o, j) => (j === 0 || o[1] !== ORDER[j-1][1]) && o[1] === kind).length;
-  return `${nth === 1 ? "first" : "second"} ${kind} phase`;
+  return `${nth === 1 ? "First" : "Second"} ${kind} phase`;
 }
 
 function suggestions(){
@@ -291,11 +294,11 @@ function render(){
   const pb = Math.round(p * 100), diff = Math.abs(pb - 50);
   $("pb").textContent = pb + "%"; $("pr").textContent = (100 - pb) + "%";
   $("fill").style.width = (p * 100) + "%";
-  $("verdict").textContent = diff < 2 ? "even" : `${pb > 50 ? "blue" : "red"} ${diff < 6 ? "slightly ahead" : "ahead"}`;
+  $("verdict").textContent = diff < 2 ? "Even" : `${pb > 50 ? "Blue" : "Red"} ${diff < 6 ? "slightly ahead" : "ahead"}`;
 
   $("phase").textContent = phaseName(hist.length);
   $("who").className = "who " + (t ? t[0] : "");
-  $("who").textContent = t ? `${sideName(t[0])} ${t[1]}s` : `model backs ${pb >= 50 ? "blue" : "red"} at ${Math.max(pb, 100 - pb)}%`;
+  $("who").textContent = t ? `${sideName(t[0])} ${t[1]}s` : `Model backs ${pb >= 50 ? "Blue" : "Red"} at ${Math.max(pb, 100 - pb)}%`;
 
   for (const side of ["b","r"]){
     const mine = t && t[0] === side ? t[1] : null;
@@ -303,7 +306,7 @@ function render(){
     const nb = ORDER.filter(o => o[0] === side && o[1] === "ban").length;
     $(side+"bans").innerHTML = Array.from({length: nb}, (_, i) => {
       const n = s[side].ban[i], now = mine === "ban" && i === s[side].ban.length;
-      return `<div class="ban ${now?"now":""}" title="${n||""}">${n ? img(n) : "⊘"}</div>`;
+      return `<div class="ban ${now?"now":""}" title="${n ? cap(n) : ""}">${n ? img(n) : "⊘"}</div>`;
     }).join("");
     // players down the side
     $(side+"picks").innerHTML = [0,1,2,3,4].map(i => {
@@ -312,43 +315,43 @@ function render(){
       return `<div class="player ${now?"now":""}">
         <div class="pic">${n ? img(n) : "?"}</div>
         <div><div class="lbl">${sideName(side)} ${i+1}${now ? " · picking" : ""}</div>
-        <div class="nm">${n || "-"}</div>
-        <div class="rl">${h ? `${h.r[0]||""} · ${(h.wr*100).toFixed(0)}% in ${h.p}` : ""}</div></div></div>`;
+        <div class="nm">${n ? cap(n) : "-"}</div>
+        <div class="rl">${h ? `${cap(h.r[0]||"")} · ${(h.wr*100).toFixed(0)}% in ${h.p}` : ""}</div></div></div>`;
     }).join("");
     const need = openRoles(s, side);
     $(side+"foot").innerHTML = s[side].pick.length
-      ? (need.length ? `needs <span>${need.join(", ")}</span>` : "all roles filled")
+      ? (need.length ? `Needs <span>${need.map(cap).join(", ")}</span>` : "All roles filled")
       : "";
   }
 
   $("tabs").innerHTML = TABS.map(([r, label]) => `<button data-role="${r}" class="${r===role?"on":""}">${label}</button>`).join("")
-    + `<div class="right"><input class="search" id="q" placeholder="search" autocomplete="off" value="${$("q")?.value || ""}">
-       <select id="sort">${[["k","model rating"],["wr-","win rate ↓"],["wr+","win rate ↑"],["p-","most picked"],["p+","least picked"],["b-","most banned"],["n+","a-z"],["n-","z-a"]]
+    + `<div class="right"><input class="search" id="q" placeholder="Search" autocomplete="off" value="${$("q")?.value || ""}">
+       <select id="sort">${[["k","Model rating"],["wr-","Win rate ↓"],["wr+","Win rate ↑"],["p-","Most picked"],["p+","Least picked"],["b-","Most banned"],["n+","A-Z"],["n-","Z-A"]]
          .map(([v, l]) => `<option value="${v}" ${v===sortKey?"selected":""}>${l}</option>`).join("")}</select></div>`;
 
   // helper panel ("who to pick?" / "who to ban?")
-  $("help").textContent = t ? (t[1] === "ban" ? "who to ban?" : "who to pick?") : "who to pick?";
+  $("help").textContent = t ? (t[1] === "ban" ? "Who to ban?" : "Who to pick?") : "Who to pick?";
   $("help").classList.toggle("on", showHelp);
   $("help").disabled = !t;
   const row = (title, items, fmt) => items.length
     ? `<div class="row">${title}<div class="list">` + items.map(x =>
-        `<div class="chip" data-n="${x.h.n}" data-why="${fmt(x)}">${img(x.h.n)}${x.h.n} <i>${pct(x.d)}</i></div>`).join("") + `</div></div>`
+        `<div class="chip" data-n="${x.h.n}" data-why="${fmt(x)}">${img(x.h.n)}${cap(x.h.n)} <i>${pct(x.d)}</i></div>`).join("") + `</div></div>`
     : "";
-  const why = x => x.parts.slice(0, 3).map(p => `${p.d>=0?"+":""}${(p.d*100).toFixed(0)}% with/vs ${p.e} (${p.g}g)`).join(", ");
+  const why = x => x.parts.slice(0, 3).map(p => `${p.d>=0?"+":""}${(p.d*100).toFixed(0)}% with/vs ${cap(p.e)} (${p.g}g)`).join(", ");
   let html = "";
   if (t){
     const me = t[0], foe = me === "b" ? "r" : "b";
     const model = suggestions().map(x => ({...x, parts: []}));
     if (t[1] === "pick"){
       const need = openRoles(s, me);
-      html += row("best for the draft (model)", model, () => "");
-      if (s[foe].pick.length) html += row(`counters ${sideName(foe)}'s picks`, rankBy(vsScore, s[foe].pick, need), why);
-      if (s[me].pick.length) html += row("pairs well with your picks", rankBy(withScore, s[me].pick, need), why);
+      html += row("Best for the draft (model)", model, () => "");
+      if (s[foe].pick.length) html += row(`Counters ${sideName(foe)}'s picks`, rankBy(vsScore, s[foe].pick, need), why);
+      if (s[me].pick.length) html += row("Pairs well with your picks", rankBy(withScore, s[me].pick, need), why);
     } else {
       const foeNeed = openRoles(s, foe);
-      html += row("strongest heroes left (model)", model, () => "");
-      if (s[me].pick.length) html += row("would counter your picks", rankBy(vsScore, s[me].pick, foeNeed), why);
-      if (s[foe].pick.length) html += row(`would pair with ${sideName(foe)}'s picks`, rankBy(withScore, s[foe].pick, foeNeed), why);
+      html += row("Strongest heroes left (model)", model, () => "");
+      if (s[me].pick.length) html += row("Would counter your picks", rankBy(vsScore, s[me].pick, foeNeed), why);
+      if (s[foe].pick.length) html += row(`Would pair with ${sideName(foe)}'s picks`, rankBy(withScore, s[foe].pick, foeNeed), why);
     }
   }
   $("helper").innerHTML = html;
@@ -362,10 +365,10 @@ function render(){
     return (f === "k" ? b.k - a.k : dir * (a[f] - b[f])) || a.n.localeCompare(b.n);
   });
   // the number under each hero follows the sort: win rate, picks or bans
-  const num = h => f === "p" ? h.p + " picks" : f === "b" ? h.b + " bans" : h.p ? (h.wr*100).toFixed(0) + "% wr" : "-";
+  const num = h => f === "p" ? h.p + " picks" : f === "b" ? h.b + " bans" : h.p ? (h.wr*100).toFixed(0) + "% WR" : "-";
   $("heroes").innerHTML = list.map(h =>
     `<div class="hero ${u.has(h.n)?"used":""}" data-n="${h.n}"><div class="c">${img(h.n)}</div>
-      <div class="num">${num(h)}</div><div class="hn">${h.n}</div></div>`).join("");
+      <div class="num">${num(h)}</div><div class="hn">${cap(h.n)}</div></div>`).join("");
 
   $("undo").disabled = !hist.length;
   $("auto").disabled = !t;
@@ -406,18 +409,18 @@ document.addEventListener("mousemove", e => {
   const el = e.target.closest(".hero, .chip");
   if (!el){ tip.style.display = "none"; return; }
   const h = byName[el.dataset.n];
-  const top = (rows) => rows.filter(x => x.g >= 5).sort((a, b) => b.d - a.d).slice(0, 3).map(x => `${x.e} ${pct(x.d)}`).join(", ") || "-";
+  const top = (rows) => rows.filter(x => x.g >= 5).sort((a, b) => b.d - a.d).slice(0, 3).map(x => `${cap(x.e)} ${pct(x.d)}`).join(", ") || "-";
   const beatenBy = H.filter(o => VS[o.n]?.[h.n]).map(o => ({e: o.n, d: edge(VS[o.n][h.n], o.wr), g: VS[o.n][h.n][0]}));
   const duos = Object.keys(WITH[h.n] || {}).map(o => ({e: o, d: edge(WITH[h.n][o], h.wr), g: WITH[h.n][o][0]}));
   const reason = el.dataset.why ? `<br><br>${el.dataset.why.replace(/, /g, "<br>")}` : "";
-  tip.innerHTML = `<span>${h.n}</span> · ${h.r.join("/") || "no pro picks"}<br>picked ${h.p}, won ${(h.wr*100).toFixed(0)}%<br>banned ${h.b} (${(h.b/M.games*100).toFixed(0)}% of games)<br>rating ${h.k>=0?"+":""}${h.k.toFixed(2)}`
-    + `<br>countered by: <span>${top(beatenBy)}</span><br>best duos: <span>${top(duos)}</span>` + reason;
+  tip.innerHTML = `<span>${cap(h.n)}</span> · ${h.r.map(cap).join("/") || "No pro picks"}<br>Picked ${h.p}, won ${(h.wr*100).toFixed(0)}%<br>Banned ${h.b} (${(h.b/M.games*100).toFixed(0)}% of games)<br>Rating ${h.k>=0?"+":""}${h.k.toFixed(2)}`
+    + `<br>Countered by: <span>${top(beatenBy)}</span><br>Best duos: <span>${top(duos)}</span>` + reason;
   tip.style.display = "block";
   tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 6) + "px";
   tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 6) + "px";
 });
 
-$("sub").textContent = `${M.games.toLocaleString()} mpl games · ph id my · s16-s18`;
+$("sub").textContent = `${M.games.toLocaleString()} MPL games · PH ID MY · S16-S18`;
 render(); restartTimer();
 </script>
 </body>
