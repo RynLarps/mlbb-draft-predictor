@@ -4,6 +4,8 @@ predicts who wins an mlbb pro match from the draft, and suggests your best last 
 
 **try it in your browser: https://rynlarps.github.io/mlbb-draft-predictor/** (no install, works on phone too)
 
+> **heads up:** this model only knows the late 2026 pro meta (MPL PH/ID/MY seasons 16 to 18). after new patches, hero reworks or new heroes it gets stale until it's retrained on newer games. heroes nobody picked in those seasons (aamon, aldous, alucard, chang'e, diggie, floryn, johnson, julian, karina, layla, natalia, popol and kupa, silvanna, vale, yin, zilong) are in the pool but count as neutral, since there's no pro data on them.
+
 ## run it
 
 ```
