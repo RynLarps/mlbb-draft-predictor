@@ -20,6 +20,14 @@ BB = [f"blue_b{i}" for i in range(1, 6)]
 RB = [f"red_b{i}" for i in range(1, 6)]
 ROLES = ["exp", "jungle", "mid", "gold", "roam"]
 MIN_PAIR = 3  # pairs seen fewer times than this are left out
+# heroes with no MPL picks in the data: shown in the pool with a neutral rating
+# and their usual role (no pick slots to infer it from)
+UNPICKED = {
+    "aamon": "jungle", "aldous": "exp", "alucard": "jungle", "chang'e": "mid",
+    "diggie": "roam", "floryn": "roam", "johnson": "roam", "julian": "jungle",
+    "karina": "jungle", "layla": "gold", "natalia": "roam", "popol and kupa": "gold",
+    "silvanna": "exp", "vale": "mid", "yin": "exp", "zilong": "exp",
+}
 
 
 def main():
@@ -70,6 +78,9 @@ def main():
         "heroes": [
             {"n": h, "k": round(float(coef[i]), 4), "r": roles(h), **stats[h]}
             for i, h in enumerate(heroes)
+        ] + [
+            {"n": h, "k": 0, "r": [r], "p": 0, "w": 0, "b": 0}
+            for h, r in UNPICKED.items() if h not in idx
         ],
         # [hero index a, hero index b, games, wins for a]
         "vs": [[idx[a], idx[b], g, w] for (a, b), (g, w) in vs.items() if g >= MIN_PAIR],
