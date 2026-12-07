@@ -98,6 +98,9 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--faint);font:i
 .ph{display:grid;place-items:center;color:var(--dim)}
 .tip{position:fixed;pointer-events:none;z-index:9;background:#000;border:1px solid var(--faint);padding:6px 8px;color:var(--dim);display:none;max-width:300px}
 .tip span{color:var(--fg)}
+.pickteam{padding:8px 14px;border-bottom:1px solid var(--line)}
+.pickteam select{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--faint);padding:4px 6px}
+.team.b .pickteam select{border-color:#24324d} .team.r .pickteam select{border-color:#4d2430}
 footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px solid var(--line)}
 
 /* smaller windows */
@@ -153,6 +156,7 @@ footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px s
 
 <div class="main">
   <aside class="team b">
+    <div class="pickteam"><select id="bteam" title="Blue team (stronger teams win more)"></select></div>
     <div id="bpicks" style="display:contents"></div>
     <div class="foot" id="bfoot"></div>
   </aside>
@@ -172,13 +176,14 @@ footer{padding:10px 20px 14px;color:var(--dim);font-size:11.5px;border-top:1px s
   </section>
 
   <aside class="team r">
+    <div class="pickteam"><select id="rteam" title="Red team (stronger teams win more)"></select></div>
     <div id="rpicks" style="display:contents"></div>
     <div class="foot" id="rfoot"></div>
   </aside>
 </div>
 
 <footer>
-  MLBB Draft Predictor · <span id="sub"></span> · 54% accurate on the S18 playoffs (53% if you just guess Blue), so it's a vibe check.
+  MLBB Draft Predictor · <span id="sub"></span> · 58% accurate on the S18 playoffs when you pick the teams (53% if you just guess Blue), so it's a vibe check. Team ratings are Elo within each league.
   Data: <a href="https://liquipedia.net/mobilelegends" target="_blank" rel="noopener">Liquipedia</a> (CC BY-SA 3.0). Hero art © Moonton. Made by <a href="https://github.com/RynLarps" target="_blank" rel="noopener">Ryan</a>.
 </footer>
 <div class="tip" id="tip"></div>
@@ -228,8 +233,13 @@ function state(){
   hist.forEach((n, i) => s[ORDER[i][0]][ORDER[i][1]].push(n));
   return s;
 }
+// team strength: Elo rating of the chosen team, 1500 = average / unknown
+const ELO = Object.fromEntries(M.teams.map(([n, l, r]) => [n, r]));
+const UP = new Set(["ph","id","my","tnc","rrq","ac","cg","onic","evos","vit","ap.bren"]);
+const teamName = n => n.split(" ").map(w => UP.has(w) ? w.toUpperCase() : cap(w)).join(" ");
+const teamElo = side => ELO[$(side + "team").value] || 1500;
 function prob(s){
-  let z = M.bias + M.side;
+  let z = M.bias + M.side + M.elo * (teamElo("b") - teamElo("r")) / 400;
   s.b.pick.forEach(n => z += byName[n].k);
   s.r.pick.forEach(n => z -= byName[n].k);
   return sig(z);
@@ -406,6 +416,13 @@ document.addEventListener("mousemove", e => {
   tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 6) + "px";
 });
 
+for (const side of ["b","r"]){
+  const leagues = [...new Set(M.teams.map(t => t[1]))];
+  $(side + "team").innerHTML = `<option value="">Any team (average)</option>` + leagues.map(l =>
+    `<optgroup label="MPL ${l}">` + M.teams.filter(t => t[1] === l).sort((a, b) => b[2] - a[2])
+      .map(([n, , r]) => `<option value="${n}">${teamName(n)} · ${r}</option>`).join("") + `</optgroup>`).join("");
+  $(side + "team").onchange = render;
+}
 $("sub").textContent = `${M.games.toLocaleString()} MPL games · PH ID MY · S16-S18`;
 render();
 </script>

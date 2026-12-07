@@ -5,6 +5,7 @@ Besides the model weights it exports, per hero:
   - roles: Liquipedia lists each team's picks as exp, jungle, mid, gold, roam,
     so a hero's role is whichever pick slot it shows up in
   - head-to-head ("vs") and same-team ("with") records against every other hero
+and each current team's Elo rating, for the team picker.
 
     .venv/bin/python export_web.py
 """
@@ -75,6 +76,9 @@ def main():
         "seasons": sorted({f"{l} S{s}" for l, s in zip(df.league, df.season)}),
         "bias": float(model.intercept_[0]),
         "side": float(coef[-1]),
+        "elo": float(coef[-2]),  # weight on (blue Elo - red Elo) / 400
+        # teams from the latest season: [name, league, Elo]
+        "teams": [[t, lg, r] for t, (lg, r) in sorted(m["teams"].items())],
         "heroes": [
             {"n": h, "k": round(float(coef[i]), 4), "r": roles(h), **stats[h]}
             for i, h in enumerate(heroes)
